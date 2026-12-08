@@ -4,7 +4,10 @@
 
 - Produit prioritaire : transformation Film-to-Film.
 - Interface : studio professionnel, responsive (mobile et ordinateur).
-- Parcours principal : importer une vidéo OU fournir un lien vidéo accessible, définir la transformation, lancer le traitement, suivre sa progression, prévisualiser et exporter le résultat.
+- Stratégie fournisseurs : phase d'exploration multi-fournisseurs. Aucun fournisseur exclusif n'est choisi pour le moment.
+- Agnes AI reste intégré et doit être conservé comme fournisseur disponible.
+- Priorité de démarrage : utiliser les crédits gratuits et essais disponibles, sans déclencher de dépense payante automatique.
+- Parcours : importer une vidéo OU fournir un lien vidéo accessible, définir la transformation, lancer le traitement, suivre sa progression, prévisualiser et exporter le résultat.
 
 ## État actuel constaté
 
@@ -18,26 +21,45 @@ Le dépôt contient une application Next.js très minimale :
 
 La route actuelle génère une courte séquence (121 images à 24 images/seconde, soit environ 5 secondes). Elle ne constitue donc pas encore un moteur de transformation d'un film complet.
 
-## Fournisseurs vidéo — présélection à valider
+## Stratégie fournisseurs — tester sans engagement
 
-### Runway API — candidat principal pour le prototype Film-to-Film
-- La documentation officielle expose un endpoint Video-to-Video et une API d'upload de fichiers.
-- La documentation de tarification consultée indique un coût à la seconde ; l'endpoint vidéo-vers-vidéo est limité à une courte entrée (jusqu'à 10 secondes selon la documentation de prix consultée).
-- Le plan gratuit de l'application Runway mentionne des crédits ponctuels pour tester des outils, mais cela ne signifie pas que l'API développeur Film-to-Film est gratuite.
-- À vérifier avant intégration : accès API du compte, formats/durée acceptés, procédure d'upload, prix exact et droits d'utilisation commerciale.
+### Principes
+- Ne pas désigner de fournisseur principal/exclusif maintenant.
+- Conserver Agnes AI et son adaptateur.
+- Ajouter les autres fournisseurs comme adaptateurs indépendants et activables seulement après configuration de leur clé.
+- Afficher avant chaque génération le fournisseur, le modèle, le coût estimé et le solde de crédits disponible si l'API l'expose.
+- Mode « crédits gratuits uniquement » activé par défaut : bloquer une demande si elle risque d'être facturée ou si le solde gratuit est insuffisant. Aucun achat ni dépassement automatique.
+- Faire d'abord des tests courts, à faible résolution et sur des vidéos dont l'utilisateur possède les droits.
+- Comparer qualité, cohérence, limites, latence, disponibilité, coût et conditions de licence.
 
-### AIVEED — candidat pour un test API à faible coût
-- Le site annonce jusqu'à 200 crédits gratuits pour les nouveaux comptes et une possibilité de faire un premier essai API.
-- Les informations consultées mettent en avant text-to-video, image-to-video, références et extension vidéo ; elles ne prouvent pas encore un véritable endpoint vidéo-vers-vidéo adapté à notre besoin.
-- Ne pas le sélectionner pour Film-to-Film avant validation explicite de cette capacité.
+### Agnes AI — à conserver
+- Le code actuel utilise `agnes-video-v2.0`.
+- La route actuelle demande une génération de 121 images à 24 fps, soit environ 5 secondes.
+- Le dépôt ne prouve pas encore que l'API accepte une vidéo source pour du vrai Video-to-Video.
+- Ne pas supprimer ni remplacer ce code ; le garder comme adaptateur distinct et vérifier son comportement avec la documentation et un test contrôlé.
 
-### Agnes AI — fournisseur actuel à conserver provisoirement
-- Le code existant envoie un prompt et demande une courte génération.
-- Le dépôt ne prouve pas que l'API accepte une vidéo source pour la transformer.
-- Ne pas supprimer l'intégration avant d'avoir validé un remplaçant.
+### AIVeed API — essai gratuit possible, capacité V2V à confirmer
+- La documentation officielle annonce jusqu'à 200 crédits gratuits pour les nouveaux comptes vérifiés.
+- La documentation indique qu'un compte gratuit peut faire un seul rendu vidéo avec les options compatibles avec ce solde ; le quickstart donne un exemple Seedance V1 Pro 480p/5s à 30 crédits.
+- L'API documente génération vidéo, images, audio, jobs et URLs de résultat.
+- Les pages consultées mentionnent références vidéo pour certains modèles et des suppléments de crédits, mais il faut confirmer précisément quels modèles acceptent une vidéo source et s'il s'agit d'un vrai endpoint Video-to-Video utilisable pour notre cas.
+- À tester avec les crédits de bienvenue uniquement, sans achat.
 
-### Règle de sélection
-Aucun fournisseur n'est déclaré « gratuit et adapté » avant un test réel. Comparer : vidéo source acceptée, durée maximale, cohérence, qualité, coût par seconde, crédits d'essai, stockage, latence, disponibilité au Bénin et licence commerciale. Concevoir un adaptateur fournisseur pour pouvoir en changer.
+### Runway Dev API — candidat technique, pas gratuit par défaut
+- La documentation officielle expose `POST /v1/video_to_video`.
+- La tarification API est à l'usage ; la documentation indique 1 crédit = 0,01 USD et des frais à la seconde selon le modèle.
+- Ne pas utiliser en mode gratuit ni lancer de requête facturable sans crédit gratuit confirmé et autorisation explicite.
+- À garder dans la liste d'essais futurs, pas à sélectionner maintenant.
+
+### VACE / Wan — piste open source à étudier
+- VACE annonce Video-to-Video et Masked Video-to-Video, dont des fonctions de remplacement/édition d'éléments.
+- Les poids et le code sont disponibles publiquement ; certains modèles listés sont sous Apache-2.0, d'autres sous licences différentes. Vérifier la licence du modèle exact avant usage commercial.
+- « Open source » ne signifie pas calcul gratuit : il faut une machine GPU suffisamment puissante ou un hébergeur qui peut facturer l'inférence.
+- Étudier une démonstration courte sur une instance communautaire ou une machine GPU temporaire, sans présumer d'un hébergement gratuit permanent.
+
+### Hugging Face Inference Providers
+- La documentation tarifaire indique que le quota gratuit des comptes Free peut être nul ou très limité selon la version actuelle de la documentation et qu'il faut vérifier le solde du compte.
+- Ne pas compter sur Hugging Face comme fournisseur gratuit de Film-to-Film sans identifier un modèle vidéo compatible, un endpoint disponible et un quota confirmé.
 
 ## Architecture cible
 
@@ -65,7 +87,9 @@ Les vidéos longues seront traitées par lots/segments, avec limites explicites 
 ### 3. Services backend à construire
 - API de création de projet et d'upload direct vers un stockage objet.
 - API d'import depuis une URL avec liste de domaines autorisés, blocage des IP privées/locales, validation du type réel de fichier, limite de taille et de durée, délais d'expiration et protection SSRF.
-- Adaptateur fournisseur indépendant de l'interface.
+- Interface fournisseur commune et adaptateurs indépendants (Agnes AI, AIVeed, Runway, VACE/hébergement compatible).
+- Registre des fournisseurs avec capacité V2V vérifiée/non vérifiée, limites et coûts.
+- Garde-fou crédits : mode gratuit uniquement, estimation obligatoire, blocage des coûts payants par défaut.
 - API de lancement de traitement.
 - File de tâches asynchrones et workers.
 - API de progression et de reprise après échec.
@@ -76,6 +100,7 @@ Les vidéos longues seront traitées par lots/segments, avec limites explicites 
 - Project : propriétaire, nom, statut, paramètres, source, durée, format.
 - Segment : projet, timecode début/fin, statut, entrée, sortie, erreurs.
 - Job : étape, progression, tentatives, dates, fournisseur.
+- ProviderConfig : nom, état de connexion, capacités confirmées, règles de facturation, mode gratuit.
 - Asset : type, emplacement de stockage, taille, durée, métadonnées.
 
 ### 5. Sécurité et droits
@@ -89,18 +114,19 @@ Les vidéos longues seront traitées par lots/segments, avec limites explicites 
 
 ## Plan de réalisation
 
-### Phase 1 — Fondations
-- Créer un test comparatif réel des fournisseurs, en commençant par Runway Video-to-Video.
-- Vérifier l'upload et le traitement d'une courte vidéo autorisée.
-- Vérifier les coûts avant chaque génération.
-- Choisir stockage objet, base de données et système de tâches.
-- Remplacer la page statique par le studio professionnel.
-- Définir les contrats API et les statuts de traitement.
+### Phase 1 — Fondations et essais gratuits
+- Garder Agnes AI.
+- Créer un registre/adaptateur multi-fournisseurs.
+- Vérifier les crédits disponibles et les capacités réelles avant tout test.
+- Commencer par AIVeed avec son crédit de bienvenue si l'utilisateur crée/autorise un compte et fournit la clé.
+- Étudier VACE/Wan comme piste auto-hébergée et tester les démos publiques avec les limites de quota.
+- Documenter les résultats réels ; ne pas choisir de fournisseur exclusif.
+- Construire le studio professionnel, import, URL directe, stockage et contrats API.
 
 ### Phase 2 — MVP Film-to-Film
 - Import d'une vidéo courte ou URL directe autorisée et prévisualisation.
 - Paramètres de transformation et création de projet.
-- Traitement d'un segment via le fournisseur validé.
+- Traitement d'un segment par chaque fournisseur dont la capacité V2V est confirmée.
 - Suivi du job et affichage des erreurs.
 - Prévisualisation et export du résultat.
 
@@ -123,7 +149,13 @@ Les vidéos longues seront traitées par lots/segments, avec limites explicites 
 - L'utilisateur voit les étapes et les erreurs sans perdre son projet.
 - Le résultat peut être prévisualisé et exporté.
 - Les secrets API ne sont jamais exposés au client.
+- Aucun appel payant ne part sans consentement explicite ; le mode crédits gratuits uniquement est actif par défaut.
 
-## Points non confirmés à ce stade
-
-Le code existant mentionne Agnes AI et le modèle `agnes-video-v2.0`, mais le dépôt ne prouve pas que ce service accepte une vidéo source pour une transformation Film-to-Film. Runway documente un endpoint vidéo-vers-vidéo et un endpoint d'upload ; c'est le premier candidat à tester, sans présumer de l'accès gratuit. AIVEED annonce des crédits d'essai, mais la capacité vidéo-vers-vidéo doit être confirmée. Ne pas présenter une interface de démonstration comme un moteur opérationnel.
+## Références consultées
+- Runway API Video-to-Video : https://docs.dev.runwayml.com/api/
+- Runway API Pricing : https://docs.dev.runwayml.com/guides/pricing/
+- AIVeed Quickstart : https://api.aiveed.io/docs/quickstart
+- AIVeed Pricing : https://api.aiveed.io/docs/pricing
+- VACE repository : https://github.com/ali-vilab/VACE
+- Wan2.2 repository : https://github.com/Wan-Video/Wan2.2
+- Hugging Face Inference Providers pricing : https://huggingface.co/docs/inference-providers/pricing
