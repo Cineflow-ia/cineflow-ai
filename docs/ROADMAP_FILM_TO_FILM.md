@@ -231,3 +231,33 @@ Le cookie HTTP-only `cineflow_session` doit contenir `base64url(JSON.stringify({
 3. Ajouter une table de projets et d'assets pour rattacher chaque blob à son propriétaire.
 4. Valider les octets réels de la vidéo, extraire durée/résolution/codec et créer le projet.
 5. Seulement ensuite, proposer l'analyse de scènes et un fournisseur Video-to-Video vérifié.
+
+
+## Mise en œuvre — authentification et projets (décembre 2026)
+
+### Code ajouté sur la branche de développement
+- Supabase Auth avec connexion par lien e-mail à usage unique (/connexion) et callback PKCE (/auth/callback).
+- Clients Supabase navigateur et serveur utilisant des cookies sécurisés via @supabase/ssr.
+- proxy.js rafraîchit la session côté serveur avec auth.getClaims().
+- La route d'import vidéo vérifie maintenant l'identité avec supabase.auth.getUser() ; l'ancien cookie HMAC artisanal n'est plus utilisé.
+- API /api/projects : liste et crée des projets appartenant à l'utilisateur connecté.
+- Page /mes-projets : historique des projets personnels.
+- Migration SQL supabase/migrations/0001_cineflow_projects.sql : tables projects et assets, index et politiques RLS.
+- Après un upload Blob réussi, le studio crée un projet et rattache l'asset au propriétaire.
+- Les projets Prompt-to-Film peuvent aussi être enregistrés, même si leur moteur de rendu n'est pas encore connecté.
+
+### Configuration manuelle indispensable avant utilisation
+1. Créer un projet Supabase.
+2. Exécuter la migration supabase/migrations/0001_cineflow_projects.sql dans le SQL Editor Supabase.
+3. Dans Vercel Preview, ajouter NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.
+4. Dans Supabase Auth > URL Configuration, définir l'URL Preview comme URL de site et autoriser https://<domaine-preview>/auth/callback dans les Redirect URLs.
+5. Activer le fournisseur e-mail et configurer les modèles/limites d'envoi selon le compte Supabase.
+6. Créer et connecter un Vercel Blob Store privé au projet Preview afin que BLOB_READ_WRITE_TOKEN soit disponible.
+7. Redéployer la branche Preview puis tester inscription, confirmation e-mail, création de projet, import et isolation entre deux comptes.
+
+### Limites connues
+- Aucun compte Supabase n'a été créé par le code ; les identifiants de projet et secrets ne sont pas connus et ne doivent pas être inventés.
+- L'authentification et la persistance restent inactives tant que les variables et la migration ne sont pas configurées.
+- Les liens sociaux restent des sources enregistrées/identifiées, pas un fichier vidéo récupéré automatiquement.
+- Le contenu du Blob doit encore passer par une validation réelle (signature MIME, durée, codecs et taille réelle) avant analyse IA.
+- Aucun rendu IA, appel facturable Agnes/AIVeed ou achat de stockage n'est déclenché par cette étape.
