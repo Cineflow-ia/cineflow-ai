@@ -22,6 +22,7 @@ export default function Home() {
   const [mode, setMode] = useState("film");
   const [videoFile, setVideoFile] = useState(null);
   const [videoUrl, setVideoUrl] = useState("");
+  const [sourceLink, setSourceLink] = useState("");
   const [characterMode, setCharacterMode] = useState("auto");
   const [referenceFile, setReferenceFile] = useState(null);
   const [advanced, setAdvanced] = useState(false);
@@ -102,6 +103,12 @@ export default function Home() {
                 </label>
                 {videoFile && <div style={{ marginTop: 12, color: "#c4b5fd", fontSize: 13 }}>Fichier sélectionné : {videoFile.name} · {(videoFile.size / (1024 * 1024)).toFixed(1)} Mo</div>}
                 {videoUrl && <video src={videoUrl} controls playsInline style={{ width: "100%", marginTop: 14, borderRadius: 12, background: "#000", maxHeight: 300 }} />}
+                <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "22px 0", color: "#778196", fontSize: 12 }}>
+                  <span style={{ height: 1, background: "#30384a", flex: 1 }} />OU COLLER UN LIEN<span style={{ height: 1, background: "#30384a", flex: 1 }} />
+                </div>
+                <label htmlFor="source-video-link" style={{ display: "block", fontSize: 13, fontWeight: 650, marginBottom: 8 }}>Lien de la vidéo (TikTok, Instagram, Facebook, YouTube ou URL directe)</label>
+                <input id="source-video-link" type="url" value={sourceLink} onChange={(e) => { setSourceLink(e.target.value); setNotice(""); }} placeholder="https://..." style={{ width: "100%", boxSizing: "border-box", background: "#111522", border: "1px solid #30384a", borderRadius: 12, color: "white", padding: 14, font: "inherit" }} />
+                <p style={{ color: "#9aa4b7", fontSize: 12, lineHeight: 1.6, marginBottom: 0 }}>Un lien public peut permettre l'aperçu selon les fonctions officielles de la plateforme. Pour transformer la vidéo, il faudra un fichier directement accessible ou un accès autorisé à son contenu.</p>
               </>
             ) : (
               <textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder="Exemple : un court-métrage dramatique dans une ville futuriste..." rows={7} style={{ width: "100%", boxSizing: "border-box", resize: "vertical", background: "#111522", border: "1px solid #30384a", borderRadius: 12, color: "white", padding: 14, font: "inherit" }} />
@@ -145,7 +152,7 @@ export default function Home() {
 
             <div style={{ marginTop: 22, fontSize: 18, fontWeight: 750 }}>5. Lancer votre projet</div>
             <div style={{ color: "#9aa4b7", fontSize: 12, lineHeight: 1.6, margin: "8px 0 14px" }}>Aucun rendu IA n'est lancé depuis cette maquette. Le raccordement au moteur, au stockage et au contrôle des crédits sera activé après validation technique.</div>
-            <button type="button" onClick={startProject} disabled={mode === "film" ? !videoFile : !instructions.trim()} style={{ width: "100%", border: 0, borderRadius: 12, padding: 15, color: "white", fontWeight: 750, fontSize: 15, background: (mode === "film" ? videoFile : instructions.trim()) ? "linear-gradient(135deg,#7c3aed,#5b5bd6)" : "#34384a", cursor: (mode === "film" ? videoFile : instructions.trim()) ? "pointer" : "not-allowed" }}>
+            <button type="button" onClick={startProject} disabled={mode === "film" ? (!videoFile && !sourceLink.trim()) : !instructions.trim()} style={{ width: "100%", border: 0, borderRadius: 12, padding: 15, color: "white", fontWeight: 750, fontSize: 15, background: (mode === "film" ? (videoFile || sourceLink.trim()) : instructions.trim()) ? "linear-gradient(135deg,#7c3aed,#5b5bd6)" : "#34384a", cursor: (mode === "film" ? videoFile : instructions.trim()) ? "pointer" : "not-allowed" }}>
               Préparer mon projet
             </button>
             {notice && <div role="status" style={{ marginTop: 12, color: "#c4b5fd", fontSize: 13, lineHeight: 1.5 }}>{notice}</div>}
