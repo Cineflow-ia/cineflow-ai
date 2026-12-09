@@ -91,6 +91,8 @@ export default function Home() {
             title: videoFile.name.replace(/\\.[^.]+$/, "").slice(0, 120) || "Nouveau projet",
             source_type: "upload",
             source_blob_path: result.pathname,
+            mime_type: videoFile.type,
+            size_bytes: videoFile.size,
             instructions,
             settings: { characterMode, advanced },
           }),
