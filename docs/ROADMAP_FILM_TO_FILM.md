@@ -63,6 +63,16 @@ La route actuelle génère une courte séquence (121 images à 24 images/seconde
 
 ## Architecture cible
 
+### Importation par lien — exigence produit ajoutée
+- Dans le studio Film-to-Film, proposer deux méthodes équivalentes : téléverser un fichier vidéo OU coller un lien vidéo.
+- Accepter les URL directes HTTPS vers un fichier vidéo accessible, après validation serveur stricte.
+- Accepter les liens de partage des réseaux sociaux uniquement dans les limites des intégrations officielles et des droits d'accès.
+- Distinguer « prévisualiser/embarquer » une vidéo de « récupérer le fichier source pour le transformer » : une API oEmbed fournit généralement un lecteur intégré et des métadonnées, pas le fichier vidéo téléchargeable.
+- TikTok documente un lecteur intégré et une API oEmbed ; Meta documente également oEmbed pour les vidéos publiques Facebook et Instagram. Cela ne donne pas automatiquement le droit ni la capacité de télécharger le média source.
+- Si le lien social ne permet qu'un aperçu, afficher clairement cette limite et proposer à l'utilisateur d'importer le fichier qu'il est autorisé à utiliser ou de connecter une intégration officielle compatible.
+- Ne jamais contourner les comptes privés, restrictions de téléchargement, DRM, authentification ou conditions des plateformes.
+- Le backend doit prévenir les attaques SSRF : autoriser HTTPS uniquement, bloquer les IP privées/locales et les redirections dangereuses, vérifier le type réel et la taille du média, limiter les domaines et le temps de réponse.
+
 ### 1. Studio de création
 - Deux moyens d'apporter la vidéo : téléverser un fichier MP4/MOV depuis l'appareil ou coller un lien vidéo.
 - Lecteur de prévisualisation, métadonnées et validation avant traitement.
