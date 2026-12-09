@@ -71,7 +71,43 @@ La route actuelle génère une courte séquence (121 images à 24 images/seconde
 - Réglages : description de la transformation, personnages à remplacer, style visuel, conservation des décors/cadrages/mouvements, format de sortie, langue, voix et sous-titres.
 - Consentement/confirmation des droits sur la vidéo importée.
 
-### 2. Pipeline Film-to-Film
+### Décisions produit validées — expérience utilisateur Film-to-Film
+
+Ces règles sont désormais des exigences produit et doivent guider l'interface, les API, le pipeline IA et les tests d'acceptation.
+
+### Personnages : automatique OU contrôlé par l'utilisateur
+- Mode par défaut recommandé : « Laisser l'IA choisir ». L'IA détecte les personnages présents, propose des remplaçants adaptés au contexte et maintient une identité visuelle cohérente d'une scène à l'autre.
+- Mode personnalisé : l'utilisateur peut sélectionner le personnage à remplacer, importer une image de référence ou décrire le nouveau personnage.
+- Les deux modes doivent coexister. L'utilisateur peut choisir le mode pour chaque projet et, à terme, pour chaque personnage.
+- Avant génération, afficher clairement les personnages détectés et les remplacements proposés afin que l'utilisateur puisse les confirmer ou les corriger.
+- Ne pas promettre une identité parfaite : la cohérence dépend du modèle, des références disponibles et des changements de scène. Prévoir un contrôle qualité et la possibilité de relancer un segment.
+
+### Montage : automatique par défaut, avancé facultatif
+- L'expérience standard ne doit pas ressembler à un logiciel de montage professionnel.
+- L'IA analyse, découpe, transforme, assemble et synchronise automatiquement les segments.
+- L'utilisateur suit une progression, consulte les scènes et prévisualise le résultat sans manipuler une timeline.
+- Un espace de montage avancé reste facultatif, masqué derrière une action explicite « Ouvrir le montage avancé ».
+- Cet espace pourra permettre de réordonner, couper, remplacer ou relancer des segments. Il ne doit jamais être requis pour terminer un projet.
+
+### Fidélité au film source : priorité maximale
+- Conserver autant que possible l'ordre des scènes, les actions, les décors, les cadrages, les mouvements de caméra, le rythme, les vêtements et les expressions.
+- Ne modifier que les éléments demandés, en particulier les personnages et le style si l'utilisateur l'a demandé.
+- Préserver la bande-son et les dialogues d'origine par défaut lorsque les droits et les capacités techniques le permettent ; proposer séparément leur modification.
+- Utiliser l'analyse temporelle, les images de référence, les chevauchements de segments et les contrôles de continuité pour limiter les ruptures.
+- Si le fournisseur ne peut pas préserver un élément, l'indiquer et proposer un aperçu ou une alternative avant de poursuivre.
+- « Fidélité maximale » est un objectif de traitement et de contrôle qualité, pas une garantie de reproduction pixel par pixel.
+
+### Parcours standard validé
+1. L'utilisateur importe une vidéo qu'il est autorisé à transformer.
+2. L'IA analyse automatiquement les scènes et détecte les personnages.
+3. L'utilisateur choisit soit la sélection automatique des nouveaux personnages, soit le mode personnalisé (photo ou description).
+4. L'IA affiche un résumé des transformations proposées et les éléments qui seront préservés.
+5. L'utilisateur confirme le projet et les paramètres.
+6. L'IA exécute le pipeline et assemble le film sans exiger de montage manuel.
+7. L'utilisateur prévisualise le résultat, demande éventuellement des corrections, puis exporte.
+8. Les commandes de montage avancé restent optionnelles.
+
+## 2. Pipeline Film-to-Film
 1. Réception sécurisée du fichier ou récupération contrôlée d'une URL directe autorisée.
 2. Création d'un projet et analyse des métadonnées.
 3. Analyse de la vidéo et extraction d'une timeline.
