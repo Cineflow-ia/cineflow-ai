@@ -83,7 +83,21 @@ export default function Home() {
           onUploadProgress: ({ percentage }) => setUploadProgress(Math.round(percentage)),
         });
         setUploadedPath(result.pathname);
-        setNotice("Vidéo envoyée dans le stockage privé. Le projet et l'analyse IA seront créés à l'étape suivante.");
+        const projectResponse = await fetch("/api/projects", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "film",
+            title: videoFile.name.replace(/\\.[^.]+$/, "").slice(0, 120) || "Nouveau projet",
+            source_type: "upload",
+            source_blob_path: result.pathname,
+            instructions,
+            settings: { characterMode, advanced },
+          }),
+        });
+        const projectData = await projectResponse.json();
+        if (!projectResponse.ok) throw new Error(projectData.error || "Vidéo envoyée, mais le projet n'a pas pu être enregistré.");
+        setNotice("Vidéo envoyée et projet enregistré. Vous pourrez le retrouver dans Mes projets.");
       } catch (error) {
         setNotice(error.message || "Échec de l'import. Vérifiez que le stockage privé et votre connexion sont configurés.");
       } finally {
@@ -102,7 +116,21 @@ export default function Home() {
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Lien non accepté.");
-        setNotice(data.message + " La création du projet et le téléchargement sécurisé restent à raccorder.");
+        const projectResponse = await fetch("/api/projects", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "film",
+            title: "Projet depuis un lien vidéo",
+            source_type: data.source?.kind === "social" ? "social_link" : "direct_url",
+            source_url: sourceLink.trim(),
+            instructions,
+            settings: { characterMode, advanced },
+          }),
+        });
+        const projectData = await projectResponse.json();
+        if (!projectResponse.ok) throw new Error(projectData.error || "Lien vérifié, mais le projet n'a pas pu être enregistré.");
+        setNotice(data.message + " Projet enregistré dans Mes projets. La récupération du fichier source reste soumise à un accès officiel autorisé.");
       } catch (error) {
         setNotice(error.message || "Vérification impossible.");
       } finally {
@@ -110,7 +138,21 @@ export default function Home() {
       }
       return;
     }
-    setNotice("Votre description est prête. Le moteur Prompt-to-Film sera raccordé dans une étape dédiée.");
+    setIsCheckingSource(true);
+    try {
+      const response = await fetch("/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "prompt", title: "Nouveau film IA", instructions, settings: { characterMode, advanced } }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Projet non enregistré.");
+      setNotice("Votre projet Prompt-to-Film est enregistré dans Mes projets. Le moteur de génération sera raccordé ensuite.");
+    } catch (error) {
+      setNotice(error.message || "Impossible d'enregistrer le projet.");
+    } finally {
+      setIsCheckingSource(false);
+    }
   };
 
   return (
@@ -121,7 +163,7 @@ export default function Home() {
             <div style={{ fontSize: 25, fontWeight: 800, letterSpacing: "-0.8px" }}>🎬 CineFlow <span style={{ color: "#a78bfa" }}>AI</span></div>
             <div style={{ color: "#8791a5", fontSize: 12, marginTop: 5 }}>STUDIO DE CRÉATION CINÉMATOGRAPHIQUE</div>
           </div>
-          <button type="button" style={buttonBase}>Mes projets</button>
+          <a href="/mes-projets" style={{ ...buttonBase, textDecoration: "none", display: "inline-block" }}>Mes projets</a>
         </header>
 
         <section style={{ marginBottom: 28 }}>
