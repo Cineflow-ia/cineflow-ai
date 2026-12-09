@@ -205,3 +205,29 @@ Les vidéos longues seront traitées par lots/segments, avec limites explicites 
 - VACE repository : https://github.com/ali-vilab/VACE
 - Wan2.2 repository : https://github.com/Wan-Video/Wan2.2
 - Hugging Face Inference Providers pricing : https://huggingface.co/docs/inference-providers/pricing
+
+
+## Mise en œuvre — import vidéo privé (décembre 2026)
+
+- Dépendance `@vercel/blob` ajoutée pour les transferts directs depuis le navigateur.
+- Route `POST /api/upload/video` créée avec génération de jeton d'import côté serveur, stockage privé, types vidéo autorisés (MP4, QuickTime/MOV, WebM), multipart et plafond applicatif de 2 Go.
+- La route exige un cookie de session `cineflow_session` signé en HMAC SHA-256 et vérifie son expiration. Le secret serveur attendu est `CINEFLOW_SESSION_SECRET`.
+- Le jeton de stockage n'est délivré que si la session est valide et si le stockage est configuré via `BLOB_READ_WRITE_TOKEN`.
+- Le navigateur envoie le fichier directement vers le stockage Blob en mode privé et affiche le progrès de transfert. Le secret Blob ne doit jamais être exposé au navigateur.
+- Les fichiers sont acceptés dans le préfixe `cineflow/source/` et reçoivent un suffixe aléatoire.
+- L'interface limite la sélection à 2 Go et vérifie le type MIME déclaré. Une validation serveur du contenu réel (signature du fichier, durée, codec, analyse antivirus si nécessaire) reste obligatoire avant tout traitement IA.
+- L'authentification utilisateur n'est pas encore construite dans l'application. En conséquence, l'import sécurisé restera bloqué (401) tant qu'un fournisseur de connexion ne délivre pas le cookie signé attendu. Ne pas contourner cette protection par un mode anonyme.
+- Le stockage privé Vercel Blob doit être créé et relié au projet pour fournir `BLOB_READ_WRITE_TOKEN`. La tarification et les limites du plan doivent être vérifiées avant activation ; aucun service de stockage ne doit être supposé gratuit.
+- Aucun rendu IA, appel Agnes/AIVeed ou débit de crédits n'est déclenché par le transfert.
+
+### Format du cookie de session attendu
+
+Le cookie HTTP-only `cineflow_session` doit contenir `base64url(JSON.stringify({sub: userId, exp: unixSeconds})).base64url(HMAC_SHA256(payload, CINEFLOW_SESSION_SECRET))`. Il doit être émis uniquement après authentification réelle, avec les attributs `HttpOnly; Secure; SameSite=Lax; Path=/`. Ne jamais permettre au navigateur de signer lui-même ce cookie.
+
+### Prochaine étape technique
+
+1. Choisir et intégrer un fournisseur d'authentification pour émettre/valider les sessions.
+2. Créer le stockage Blob privé et configurer les variables côté Vercel.
+3. Ajouter une table de projets et d'assets pour rattacher chaque blob à son propriétaire.
+4. Valider les octets réels de la vidéo, extraire durée/résolution/codec et créer le projet.
+5. Seulement ensuite, proposer l'analyse de scènes et un fournisseur Video-to-Video vérifié.
