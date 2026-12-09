@@ -46,6 +46,7 @@ export async function POST(request) {
         status: "draft",
         source_type: sourceType,
         source_url: typeof body.source_url === "string" ? body.source_url.slice(0, 2048) : null,
+        source_blob_path: typeof body.source_blob_path === "string" && body.source_blob_path.startsWith("cineflow/source/") ? body.source_blob_path.slice(0, 512) : null,
         instructions,
         settings,
       })
