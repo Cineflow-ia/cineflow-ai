@@ -43,7 +43,7 @@ export async function POST(request) {
         user_id: user.id,
         title: title || "Nouveau projet",
         mode,
-        status: "draft",
+        status: body.source_blob_path ? "uploaded" : "draft",
         source_type: sourceType,
         source_url: typeof body.source_url === "string" ? body.source_url.slice(0, 2048) : null,
         source_blob_path: typeof body.source_blob_path === "string" && body.source_blob_path.startsWith("cineflow/source/") ? body.source_blob_path.slice(0, 512) : null,
@@ -54,6 +54,22 @@ export async function POST(request) {
       .single();
 
     if (error) return Response.json({ error: "Le projet n'a pas pu être enregistré." }, { status: 500 });
+
+    if (data && typeof body.source_blob_path === "string" && body.source_blob_path.startsWith("cineflow/source/")) {
+      const { error: assetError } = await supabase.from("assets").insert({
+        project_id: data.id,
+        user_id: user.id,
+        kind: "source_video",
+        storage_provider: "vercel_blob",
+        storage_path: body.source_blob_path.slice(0, 512),
+        mime_type: typeof body.mime_type === "string" ? body.mime_type.slice(0, 100) : null,
+        size_bytes: Number.isSafeInteger(body.size_bytes) && body.size_bytes > 0 ? body.size_bytes : null,
+      });
+      if (assetError) {
+        return Response.json({ error: "Projet créé, mais l'enregistrement de la vidéo a échoué. Contactez le support avant de relancer l'import." }, { status: 500 });
+      }
+    }
+
     return Response.json({ project: data }, { status: 201 });
   } catch {
     return Response.json({ error: "Service projets non configuré." }, { status: 503 });
