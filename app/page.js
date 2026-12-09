@@ -28,6 +28,8 @@ export default function Home() {
   const [advanced, setAdvanced] = useState(false);
   const [instructions, setInstructions] = useState("");
   const [notice, setNotice] = useState("");
+  const [rightsConfirmed, setRightsConfirmed] = useState(false);
+  const [isCheckingSource, setIsCheckingSource] = useState(false);
 
   useEffect(() => {
     if (!videoFile) {
@@ -55,10 +57,35 @@ export default function Home() {
     if (file) setReferenceFile(file);
   };
 
-  const startProject = () => {
-    setNotice(
-      "Votre configuration est prête. Le moteur de traitement et l'enregistrement du projet seront activés dans la prochaine étape."
-    );
+  const startProject = async () => {
+    if (mode === "film" && !rightsConfirmed) {
+      setNotice("Confirmez d'abord que vous avez le droit d'utiliser cette vidéo.");
+      return;
+    }
+    if (mode === "film" && videoFile) {
+      setNotice("Vidéo sélectionnée et droits confirmés. Le stockage sécurisé des fichiers volumineux doit encore être raccordé ; aucun transfert ni rendu n'a été lancé.");
+      return;
+    }
+    if (mode === "film" && sourceLink.trim()) {
+      setIsCheckingSource(true);
+      setNotice("");
+      try {
+        const response = await fetch("/api/source/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: sourceLink.trim(), rightsConfirmed }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Lien non accepté.");
+        setNotice(data.message + " La création du projet et le téléchargement sécurisé restent à raccorder.");
+      } catch (error) {
+        setNotice(error.message || "Vérification impossible.");
+      } finally {
+        setIsCheckingSource(false);
+      }
+      return;
+    }
+    setNotice("Votre description est prête. Le moteur Prompt-to-Film sera raccordé dans une étape dédiée.");
   };
 
   return (
@@ -151,9 +178,15 @@ export default function Home() {
             {advanced && <div style={{ marginTop: 10, padding: 15, border: "1px solid #30384a", borderRadius: 12, color: "#aab3c5", fontSize: 13, lineHeight: 1.6 }}>Espace avancé prévu pour consulter les scènes, réordonner ou relancer un segment et ajuster certains éléments. Il ne sera jamais obligatoire pour terminer un projet.</div>}
 
             <div style={{ marginTop: 22, fontSize: 18, fontWeight: 750 }}>5. Lancer votre projet</div>
-            <div style={{ color: "#9aa4b7", fontSize: 12, lineHeight: 1.6, margin: "8px 0 14px" }}>Aucun rendu IA n'est lancé depuis cette maquette. Le raccordement au moteur, au stockage et au contrôle des crédits sera activé après validation technique.</div>
-            <button type="button" onClick={startProject} disabled={mode === "film" ? (!videoFile && !sourceLink.trim()) : !instructions.trim()} style={{ width: "100%", border: 0, borderRadius: 12, padding: 15, color: "white", fontWeight: 750, fontSize: 15, background: (mode === "film" ? (videoFile || sourceLink.trim()) : instructions.trim()) ? "linear-gradient(135deg,#7c3aed,#5b5bd6)" : "#34384a", cursor: (mode === "film" ? videoFile : instructions.trim()) ? "pointer" : "not-allowed" }}>
-              Préparer mon projet
+            {mode === "film" && (
+              <label style={{ display: "flex", gap: 10, alignItems: "flex-start", color: "#cbd5e1", fontSize: 12, lineHeight: 1.6, margin: "10px 0 14px" }}>
+                <input type="checkbox" checked={rightsConfirmed} onChange={(e) => setRightsConfirmed(e.target.checked)} style={{ marginTop: 3 }} />
+                Je confirme que je possède les droits ou l'autorisation nécessaire pour utiliser cette vidéo.
+              </label>
+            )}
+            <div style={{ color: "#9aa4b7", fontSize: 12, lineHeight: 1.6, margin: "8px 0 14px" }}>Cette étape vérifie le lien collé sans télécharger la vidéo ni lancer de génération payante. Le stockage sécurisé et le moteur de transformation seront raccordés ensuite.</div>
+            <button type="button" onClick={startProject} disabled={isCheckingSource || (mode === "film" ? ((!videoFile && !sourceLink.trim()) || !rightsConfirmed) : !instructions.trim())} style={{ width: "100%", border: 0, borderRadius: 12, padding: 15, color: "white", fontWeight: 750, fontSize: 15, background: (mode === "film" ? ((videoFile || sourceLink.trim()) && rightsConfirmed) : instructions.trim()) ? "linear-gradient(135deg,#7c3aed,#5b5bd6)" : "#34384a", cursor: (mode === "film" ? ((videoFile || sourceLink.trim()) && rightsConfirmed) : instructions.trim()) ? "pointer" : "not-allowed" }}>
+              {isCheckingSource ? "Vérification du lien..." : "Préparer mon projet"}
             </button>
             {notice && <div role="status" style={{ marginTop: 12, color: "#c4b5fd", fontSize: 13, lineHeight: 1.5 }}>{notice}</div>}
           </section>
