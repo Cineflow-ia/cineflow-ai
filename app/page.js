@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from "react";
+import { upload } from "@vercel/blob/client";
 
 const panel = {
   background: "rgba(255,255,255,0.045)",
@@ -30,6 +31,8 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [isCheckingSource, setIsCheckingSource] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadedPath, setUploadedPath] = useState("");
 
   useEffect(() => {
     if (!videoFile) {
@@ -44,11 +47,17 @@ export default function Home() {
   const chooseVideo = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("video/")) {
-      setNotice("Choisissez un fichier vidéo valide.");
+    if (!["video/mp4", "video/quicktime", "video/webm"].includes(file.type)) {
+      setNotice("Format accepté : MP4, MOV (QuickTime) ou WebM.");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024 * 1024) {
+      setNotice("La limite actuelle d’import est de 2 Go par vidéo.");
       return;
     }
     setVideoFile(file);
+    setUploadedPath("");
+    setUploadProgress(0);
     setNotice("");
   };
 
@@ -63,7 +72,23 @@ export default function Home() {
       return;
     }
     if (mode === "film" && videoFile) {
-      setNotice("Vidéo sélectionnée et droits confirmés. Le stockage sécurisé des fichiers volumineux doit encore être raccordé ; aucun transfert ni rendu n'a été lancé.");
+      setIsCheckingSource(true);
+      setUploadProgress(0);
+      setNotice("Préparation de l'envoi sécurisé...");
+      try {
+        const result = await upload(`cineflow/source/${videoFile.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`, videoFile, {
+          access: "private",
+          handleUploadUrl: "/api/upload/video",
+          multipart: true,
+          onUploadProgress: ({ percentage }) => setUploadProgress(Math.round(percentage)),
+        });
+        setUploadedPath(result.pathname);
+        setNotice("Vidéo envoyée dans le stockage privé. Le projet et l'analyse IA seront créés à l'étape suivante.");
+      } catch (error) {
+        setNotice(error.message || "Échec de l'import. Vérifiez que le stockage privé et votre connexion sont configurés.");
+      } finally {
+        setIsCheckingSource(false);
+      }
       return;
     }
     if (mode === "film" && sourceLink.trim()) {
@@ -129,6 +154,8 @@ export default function Home() {
                   <input id="video-upload" type="file" accept="video/*" onChange={chooseVideo} style={{ display: "none" }} />
                 </label>
                 {videoFile && <div style={{ marginTop: 12, color: "#c4b5fd", fontSize: 13 }}>Fichier sélectionné : {videoFile.name} · {(videoFile.size / (1024 * 1024)).toFixed(1)} Mo</div>}
+                {isCheckingSource && videoFile && <div style={{ marginTop: 10, color: "#c4b5fd", fontSize: 12 }}>Transfert sécurisé : {uploadProgress}%</div>}
+                {uploadedPath && <div style={{ marginTop: 8, color: "#86efac", fontSize: 12 }}>Stocké en privé : {uploadedPath}</div>}
                 {videoUrl && <video src={videoUrl} controls playsInline style={{ width: "100%", marginTop: 14, borderRadius: 12, background: "#000", maxHeight: 300 }} />}
                 <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "22px 0", color: "#778196", fontSize: 12 }}>
                   <span style={{ height: 1, background: "#30384a", flex: 1 }} />OU COLLER UN LIEN<span style={{ height: 1, background: "#30384a", flex: 1 }} />
@@ -184,7 +211,7 @@ export default function Home() {
                 Je confirme que je possède les droits ou l'autorisation nécessaire pour utiliser cette vidéo.
               </label>
             )}
-            <div style={{ color: "#9aa4b7", fontSize: 12, lineHeight: 1.6, margin: "8px 0 14px" }}>Cette étape vérifie le lien collé sans télécharger la vidéo ni lancer de génération payante. Le stockage sécurisé et le moteur de transformation seront raccordés ensuite.</div>
+            <div style={{ color: "#9aa4b7", fontSize: 12, lineHeight: 1.6, margin: "8px 0 14px" }}>L’import utilise un stockage privé et un transfert multipartite. Aucun rendu IA ni coût de génération n’est déclenché par cet envoi.</div>
             <button type="button" onClick={startProject} disabled={isCheckingSource || (mode === "film" ? ((!videoFile && !sourceLink.trim()) || !rightsConfirmed) : !instructions.trim())} style={{ width: "100%", border: 0, borderRadius: 12, padding: 15, color: "white", fontWeight: 750, fontSize: 15, background: (mode === "film" ? ((videoFile || sourceLink.trim()) && rightsConfirmed) : instructions.trim()) ? "linear-gradient(135deg,#7c3aed,#5b5bd6)" : "#34384a", cursor: (mode === "film" ? ((videoFile || sourceLink.trim()) && rightsConfirmed) : instructions.trim()) ? "pointer" : "not-allowed" }}>
               {isCheckingSource ? "Vérification du lien..." : "Préparer mon projet"}
             </button>
