@@ -1,149 +1,160 @@
-export default function Home() {
-  return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: "#0b0b12",
-        color: "white",
-        fontFamily: "Arial, sans-serif",
-        padding: "40px 20px",
-      }}
-    >
-      <div
-        style={{
-          maxWidth: "1100px",
-          margin: "0 auto",
-        }}
-      >
-        <header
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: "80px",
-          }}
-        >
-          <h1 style={{ fontSize: "28px", margin: 0 }}>
-            🎬 CineFlow AI
-          </h1>
+'use client';
 
-          <button
-            style={{
-              background: "white",
-              color: "#111",
-              border: "none",
-              borderRadius: "10px",
-              padding: "12px 20px",
-              fontWeight: "bold",
-              cursor: "pointer",
-            }}
-          >
-            Se connecter
-          </button>
+import { useEffect, useState } from "react";
+
+const panel = {
+  background: "rgba(255,255,255,0.045)",
+  border: "1px solid rgba(255,255,255,0.09)",
+  borderRadius: 18,
+};
+
+const buttonBase = {
+  border: "1px solid rgba(255,255,255,0.13)",
+  borderRadius: 12,
+  padding: "12px 16px",
+  color: "#f8fafc",
+  background: "rgba(255,255,255,0.05)",
+  cursor: "pointer",
+  fontWeight: 600,
+};
+
+export default function Home() {
+  const [mode, setMode] = useState("film");
+  const [videoFile, setVideoFile] = useState(null);
+  const [videoUrl, setVideoUrl] = useState("");
+  const [characterMode, setCharacterMode] = useState("auto");
+  const [referenceFile, setReferenceFile] = useState(null);
+  const [advanced, setAdvanced] = useState(false);
+  const [instructions, setInstructions] = useState("");
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (!videoFile) {
+      setVideoUrl("");
+      return;
+    }
+    const url = URL.createObjectURL(videoFile);
+    setVideoUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [videoFile]);
+
+  const chooseVideo = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("video/")) {
+      setNotice("Choisissez un fichier vidéo valide.");
+      return;
+    }
+    setVideoFile(file);
+    setNotice("");
+  };
+
+  const chooseReference = (event) => {
+    const file = event.target.files?.[0];
+    if (file) setReferenceFile(file);
+  };
+
+  const startProject = () => {
+    setNotice(
+      "Votre configuration est prête. Le moteur de traitement et l'enregistrement du projet seront activés dans la prochaine étape."
+    );
+  };
+
+  return (
+    <main style={{ minHeight: "100vh", background: "#090b12", color: "#f8fafc", fontFamily: "Inter, Arial, sans-serif", padding: "28px 18px 60px" }}>
+      <div style={{ maxWidth: 1180, margin: "0 auto" }}>
+        <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginBottom: 34 }}>
+          <div>
+            <div style={{ fontSize: 25, fontWeight: 800, letterSpacing: "-0.8px" }}>🎬 CineFlow <span style={{ color: "#a78bfa" }}>AI</span></div>
+            <div style={{ color: "#8791a5", fontSize: 12, marginTop: 5 }}>STUDIO DE CRÉATION CINÉMATOGRAPHIQUE</div>
+          </div>
+          <button type="button" style={buttonBase}>Mes projets</button>
         </header>
 
-        <section style={{ textAlign: "center" }}>
-          <div
-            style={{
-              display: "inline-block",
-              background: "#191923",
-              padding: "8px 16px",
-              borderRadius: "30px",
-              marginBottom: "20px",
-              fontSize: "14px",
-            }}
-          >
-            ✨ Création vidéo par intelligence artificielle
-          </div>
+        <section style={{ marginBottom: 28 }}>
+          <div style={{ color: "#a78bfa", fontWeight: 700, fontSize: 12, letterSpacing: 1.5, textTransform: "uppercase" }}>Votre studio IA</div>
+          <h1 style={{ fontSize: "clamp(30px, 5vw, 48px)", lineHeight: 1.08, margin: "10px 0 12px", letterSpacing: "-1.5px" }}>Réalisez votre film. <span style={{ color: "#a78bfa" }}>L'IA s'occupe du reste.</span></h1>
+          <p style={{ color: "#aab3c5", maxWidth: 720, lineHeight: 1.7, margin: 0 }}>Transformez une vidéo existante ou créez un film à partir d'une idée. L'analyse, la transformation des scènes et le montage sont automatisés. Vous gardez le contrôle des choix importants.</p>
+        </section>
 
-          <h2
-            style={{
-              fontSize: "56px",
-              lineHeight: "1.1",
-              margin: "10px auto 20px",
-              maxWidth: "800px",
-            }}
-          >
-            Transforme tes idées en vidéos cinématographiques
-          </h2>
-
-          <p
-            style={{
-              color: "#aaa",
-              fontSize: "19px",
-              maxWidth: "650px",
-              margin: "0 auto 40px",
-              lineHeight: "1.6",
-            }}
-          >
-            Décris ton idée ou colle ton scénario.
-            CineFlow AI transforme ton texte en scènes vidéo
-            prêtes pour TikTok et YouTube.
-          </p>
-
-          <button
-            style={{
-              background: "#7c3aed",
-              color: "white",
-              border: "none",
-              borderRadius: "12px",
-              padding: "16px 30px",
-              fontSize: "17px",
-              fontWeight: "bold",
-              cursor: "pointer",
-            }}
-          >
-            🎬 Créer ma première vidéo
+        <section style={{ ...panel, padding: 8, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8, marginBottom: 22 }}>
+          <button type="button" onClick={() => setMode("film")} style={{ ...buttonBase, background: mode === "film" ? "#6d4aff" : "transparent", borderColor: mode === "film" ? "#8b75ff" : "transparent", textAlign: "left", padding: 16 }}>
+            <div style={{ fontSize: 19, marginBottom: 7 }}>🎞️ Film-to-Film</div>
+            <div style={{ fontSize: 13, fontWeight: 400, opacity: 0.85 }}>Transformez une vidéo existante</div>
+          </button>
+          <button type="button" onClick={() => setMode("prompt")} style={{ ...buttonBase, background: mode === "prompt" ? "#6d4aff" : "transparent", borderColor: mode === "prompt" ? "#8b75ff" : "transparent", textAlign: "left", padding: 16 }}>
+            <div style={{ fontSize: 19, marginBottom: 7 }}>✨ Prompt-to-Film</div>
+            <div style={{ fontSize: 13, fontWeight: 400, opacity: 0.85 }}>Créez un film à partir d'une idée</div>
           </button>
         </section>
 
-        <section
-          style={{
-            marginTop: "90px",
-            display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
-            gap: "20px",
-          }}
-        >
-          <div
-            style={{
-              background: "#15151f",
-              padding: "25px",
-              borderRadius: "16px",
-            }}
-          >
-            <h3>✍️ 1. Décris</h3>
-            <p style={{ color: "#aaa" }}>
-              Écris ton idée ou colle ton scénario.
-            </p>
-          </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 20, alignItems: "start" }}>
+          <section style={{ ...panel, padding: 22 }}>
+            <div style={{ fontSize: 18, fontWeight: 750, marginBottom: 5 }}>{mode === "film" ? "1. Importer votre vidéo" : "1. Décrire votre film"}</div>
+            <p style={{ color: "#9aa4b7", fontSize: 13, lineHeight: 1.6, marginTop: 0 }}>{mode === "film" ? "Ajoutez un fichier vidéo que vous êtes autorisé à transformer." : "Décrivez l'histoire, l'univers et le résultat cinématographique souhaité."}</p>
+            {mode === "film" ? (
+              <>
+                <label htmlFor="video-upload" style={{ display: "block", border: "1px dashed #6555a7", background: "rgba(124,92,255,0.08)", borderRadius: 15, padding: "28px 18px", textAlign: "center", cursor: "pointer" }}>
+                  <div style={{ fontSize: 30, marginBottom: 8 }}>⬆️</div>
+                  <div style={{ fontWeight: 700 }}>Choisir une vidéo</div>
+                  <div style={{ color: "#9aa4b7", fontSize: 12, marginTop: 6 }}>MP4, MOV ou autre format vidéo pris en charge par votre navigateur</div>
+                  <input id="video-upload" type="file" accept="video/*" onChange={chooseVideo} style={{ display: "none" }} />
+                </label>
+                {videoFile && <div style={{ marginTop: 12, color: "#c4b5fd", fontSize: 13 }}>Fichier sélectionné : {videoFile.name} · {(videoFile.size / (1024 * 1024)).toFixed(1)} Mo</div>}
+                {videoUrl && <video src={videoUrl} controls playsInline style={{ width: "100%", marginTop: 14, borderRadius: 12, background: "#000", maxHeight: 300 }} />}
+              </>
+            ) : (
+              <textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder="Exemple : un court-métrage dramatique dans une ville futuriste..." rows={7} style={{ width: "100%", boxSizing: "border-box", resize: "vertical", background: "#111522", border: "1px solid #30384a", borderRadius: 12, color: "white", padding: 14, font: "inherit" }} />
+            )}
+            <div style={{ marginTop: 22, fontSize: 18, fontWeight: 750 }}>2. Gestion des personnages</div>
+            <p style={{ color: "#9aa4b7", fontSize: 13, lineHeight: 1.6 }}>Vous pouvez laisser l'IA proposer les personnages ou personnaliser leur apparence.</p>
+            <div style={{ display: "grid", gap: 9 }}>
+              <button type="button" onClick={() => setCharacterMode("auto")} style={{ ...buttonBase, textAlign: "left", borderColor: characterMode === "auto" ? "#9b83ff" : "rgba(255,255,255,0.13)", background: characterMode === "auto" ? "rgba(124,92,255,0.18)" : "rgba(255,255,255,0.04)" }}>
+                <div>🤖 Laisser l'IA choisir {characterMode === "auto" ? "✓" : ""}</div>
+                <div style={{ color: "#aab3c5", fontSize: 12, fontWeight: 400, marginTop: 5 }}>L'IA détecte les personnages et propose des remplaçants cohérents.</div>
+              </button>
+              <button type="button" onClick={() => setCharacterMode("manual")} style={{ ...buttonBase, textAlign: "left", borderColor: characterMode === "manual" ? "#9b83ff" : "rgba(255,255,255,0.13)", background: characterMode === "manual" ? "rgba(124,92,255,0.18)" : "rgba(255,255,255,0.04)" }}>
+                <div>🧑‍🎨 Choisir mes personnages {characterMode === "manual" ? "✓" : ""}</div>
+                <div style={{ color: "#aab3c5", fontSize: 12, fontWeight: 400, marginTop: 5 }}>Importez une photo de référence ou décrivez le nouveau personnage.</div>
+              </button>
+            </div>
+            {characterMode === "manual" && (
+              <div style={{ marginTop: 12, padding: 14, borderRadius: 12, background: "#111522", border: "1px solid #30384a" }}>
+                <label htmlFor="character-reference" style={{ display: "block", fontSize: 13, fontWeight: 650, marginBottom: 9 }}>Photo de référence (facultatif)</label>
+                <input id="character-reference" type="file" accept="image/*" onChange={chooseReference} style={{ width: "100%", color: "#cbd5e1" }} />
+                {referenceFile && <div style={{ color: "#c4b5fd", fontSize: 12, marginTop: 8 }}>{referenceFile.name}</div>}
+              </div>
+            )}
+          </section>
 
-          <div
-            style={{
-              background: "#15151f",
-              padding: "25px",
-              borderRadius: "16px",
-            }}
-          >
-            <h3>🤖 2. Génère</h3>
-            <p style={{ color: "#aaa" }}>
-              L'IA transforme ton scénario en scènes.
-            </p>
-          </div>
+          <section style={{ ...panel, padding: 22 }}>
+            <div style={{ fontSize: 18, fontWeight: 750, marginBottom: 5 }}>3. Fidélité au film original</div>
+            <div style={{ border: "1px solid rgba(167,139,250,0.35)", background: "rgba(124,92,255,0.09)", borderRadius: 14, padding: 16, marginTop: 12 }}>
+              <div style={{ color: "#c4b5fd", fontWeight: 750 }}>Priorité : conservation maximale</div>
+              <p style={{ color: "#cbd5e1", fontSize: 13, lineHeight: 1.65, marginBottom: 0 }}>L'IA cherchera à préserver l'ordre des scènes, les actions, les décors, les cadrages, les mouvements de caméra, les vêtements et la continuité. Seuls les éléments demandés seront modifiés autant que le modèle le permet.</p>
+            </div>
+            <div style={{ marginTop: 22, fontSize: 18, fontWeight: 750 }}>4. Montage du film</div>
+            <div style={{ marginTop: 10, padding: 15, borderRadius: 13, background: "#111522" }}>
+              <div style={{ fontWeight: 700 }}>⚡ Montage automatique activé</div>
+              <p style={{ color: "#aab3c5", fontSize: 13, lineHeight: 1.6, marginBottom: 0 }}>L'IA analyse, transforme, assemble les scènes et synchronise les éléments audio. Aucune manipulation de timeline n'est nécessaire.</p>
+            </div>
+            <button type="button" onClick={() => setAdvanced(!advanced)} style={{ ...buttonBase, marginTop: 12, width: "100%", textAlign: "left" }}>
+              {advanced ? "− Fermer le montage avancé" : "+ Ouvrir le montage avancé (facultatif)"}
+            </button>
+            {advanced && <div style={{ marginTop: 10, padding: 15, border: "1px solid #30384a", borderRadius: 12, color: "#aab3c5", fontSize: 13, lineHeight: 1.6 }}>Espace avancé prévu pour consulter les scènes, réordonner ou relancer un segment et ajuster certains éléments. Il ne sera jamais obligatoire pour terminer un projet.</div>}
 
-          <div
-            style={{
-              background: "#15151f",
-              padding: "25px",
-              borderRadius: "16px",
-            }}
-          >
-            <h3>🚀 3. Publie</h3>
-            <p style={{ color: "#aaa" }}>
-              Télécharge et publie ta vidéo sur tes réseaux.
-            </p>
-          </div>
-        </section>
+            <div style={{ marginTop: 22, fontSize: 18, fontWeight: 750 }}>5. Lancer votre projet</div>
+            <div style={{ color: "#9aa4b7", fontSize: 12, lineHeight: 1.6, margin: "8px 0 14px" }}>Aucun rendu IA n'est lancé depuis cette maquette. Le raccordement au moteur, au stockage et au contrôle des crédits sera activé après validation technique.</div>
+            <button type="button" onClick={startProject} disabled={mode === "film" ? !videoFile : !instructions.trim()} style={{ width: "100%", border: 0, borderRadius: 12, padding: 15, color: "white", fontWeight: 750, fontSize: 15, background: (mode === "film" ? videoFile : instructions.trim()) ? "linear-gradient(135deg,#7c3aed,#5b5bd6)" : "#34384a", cursor: (mode === "film" ? videoFile : instructions.trim()) ? "pointer" : "not-allowed" }}>
+              Préparer mon projet
+            </button>
+            {notice && <div role="status" style={{ marginTop: 12, color: "#c4b5fd", fontSize: 13, lineHeight: 1.5 }}>{notice}</div>}
+          </section>
+        </div>
+
+        <footer style={{ marginTop: 26, color: "#6f7a8f", fontSize: 12, lineHeight: 1.6 }}>
+          CineFlow AI · Studio professionnel · Vos fichiers restent à utiliser uniquement avec les autorisations nécessaires. Les limites de durée, de cohérence et de qualité dépendent des fournisseurs IA.
+        </footer>
       </div>
     </main>
   );
